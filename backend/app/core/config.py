@@ -1,11 +1,12 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_name: str = "AI Career Coach API"
-    environment: str = "development"
+    app_name: str = Field(min_length=1)
+    environment: str = Field(min_length=1)
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -26,6 +26,9 @@ services:
   backend:
     build:
       context: ./backend
+    environment:
+      APP_NAME: "AI Career Coach API"
+      ENVIRONMENT: development
     ports:
       - "8000:8000"
     depends_on:
