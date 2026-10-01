@@ -8,10 +8,18 @@ def test_settings_load_from_environment() -> None:
     settings = Settings(_env_file=None)
 
     assert settings.app_name == "AI Career Coach API"
+    assert settings.database_url.endswith("/ai_career_coach")
     assert settings.environment == "test"
 
 
-@pytest.mark.parametrize(("variable", "field"), [("APP_NAME", "app_name"), ("ENVIRONMENT", "environment")])
+@pytest.mark.parametrize(
+    ("variable", "field"),
+    [
+        ("APP_NAME", "app_name"),
+        ("DATABASE_URL", "database_url"),
+        ("ENVIRONMENT", "environment"),
+    ],
+)
 def test_settings_fail_when_required_variable_is_missing(
     monkeypatch: pytest.MonkeyPatch,
     variable: str,
