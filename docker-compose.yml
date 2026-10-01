@@ -30,6 +30,9 @@ services:
       APP_NAME: "AI Career Coach API"
       DATABASE_URL: postgresql+psycopg://ai_career_coach:ai_career_coach@postgres:5432/ai_career_coach
       ENVIRONMENT: development
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       - "8000:8000"
     depends_on:

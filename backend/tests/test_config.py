@@ -10,6 +10,8 @@ def test_settings_load_from_environment() -> None:
     assert settings.app_name == "AI Career Coach API"
     assert settings.database_url.endswith("/ai_career_coach")
     assert settings.environment == "test"
+    assert settings.jwt_algorithm == "HS256"
+    assert settings.cookie_secure is False
 
 
 @pytest.mark.parametrize(
@@ -18,6 +20,8 @@ def test_settings_load_from_environment() -> None:
         ("APP_NAME", "app_name"),
         ("DATABASE_URL", "database_url"),
         ("ENVIRONMENT", "environment"),
+        ("JWT_SECRET_KEY", "jwt_secret_key"),
+        ("JWT_ALGORITHM", "jwt_algorithm"),
     ],
 )
 def test_settings_fail_when_required_variable_is_missing(
