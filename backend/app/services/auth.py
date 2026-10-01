@@ -3,14 +3,15 @@ from uuid import UUID
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
-from fastapi import HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
 import jwt
 from jwt.exceptions import InvalidTokenError
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
+from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import LoginRequest, PublicUser, RegisterRequest
 
@@ -108,9 +109,9 @@ def invalid_refresh_token() -> HTTPException:
     )
 
 
-def validate_refresh_token(token: str | None, settings: Settings) -> UUID:
+def _validate_token(token: str | None, expected_type: str, error: HTTPException, settings: Settings) -> UUID:
     if token is None:
-        raise invalid_refresh_token()
+        raise error
 
     try:
         payload = jwt.decode(
@@ -119,8 +120,38 @@ def validate_refresh_token(token: str | None, settings: Settings) -> UUID:
             algorithms=[settings.jwt_algorithm],
             options={"require": ["exp", "sub", "type"]},
         )
-        if payload.get("type") != REFRESH_TOKEN_TYPE:
-            raise invalid_refresh_token()
+        if payload.get("type") != expected_type:
+            raise error
         return UUID(payload["sub"])
-    except (InvalidTokenError, ValueError, TypeError, KeyError) as error:
-        raise invalid_refresh_token() from error
+    except (InvalidTokenError, ValueError, TypeError, KeyError) as jwt_error:
+        raise error from jwt_error
+
+
+def validate_refresh_token(token: str | None, settings: Settings) -> UUID:
+    return _validate_token(token, REFRESH_TOKEN_TYPE, invalid_refresh_token(), settings)
+
+
+def invalid_access_token() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid authentication",
+    )
+
+
+def validate_access_token(token: str | None, settings: Settings) -> UUID:
+    return _validate_token(token, ACCESS_TOKEN_TYPE, invalid_access_token(), settings)
+
+
+def get_current_user(
+    access_token: str | None = Cookie(default=None),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> User:
+    user_id = validate_access_token(access_token, settings)
+    try:
+        user = db.scalar(select(User).where(User.id == user_id))
+    except SQLAlchemyError as error:
+        raise invalid_access_token() from error
+    if user is None:
+        raise invalid_access_token()
+    return user
